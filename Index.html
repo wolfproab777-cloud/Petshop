@@ -1,364 +1,311 @@
 <!DOCTYPE html>
-<html lang="uz" class="dark">
+<html lang="uz">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>GenBloxRb</title>
+  <title>Grow a Garden — Pet Narxlari &amp; Inventar</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: { sans: ['Inter', 'sans-serif'] },
-          boxShadow: {
-            glowEmerald: '0 0 25px -5px rgba(16, 185, 129, 0.25)',
-            glowIndigo: '0 0 25px -5px rgba(99, 102, 241, 0.25)',
-          }
-        }
-      }
-    }
-  </script>
   <style>
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #0f172a; }
-    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #475569; }
-    .glass-card {
-      background: rgba(15, 23, 42, 0.72);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
+    body {
+      background: #060913;
+      color: #e5e7eb;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
     }
-    .lot-drawer-open { transform: translateX(0); }
+    .glass {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      backdrop-filter: blur(12px);
+    }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-emerald-500/30 selection:text-emerald-200 overflow-x-hidden">
-  <!-- Orqa fon nur effektlari -->
-  <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
-    <div class="absolute -top-32 -left-32 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl"></div>
-    <div class="absolute top-1/3 -right-32 w-[28rem] h-[28rem] bg-indigo-500/10 rounded-full blur-3xl"></div>
-    <div class="absolute bottom-0 left-1/3 w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl"></div>
-  </div>
+<body class="min-h-screen px-4 py-6">
+  <div class="max-w-5xl mx-auto space-y-6">
 
-  <!-- Header -->
-  <header class="sticky top-0 z-30 border-b border-slate-800/80 glass-card">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4">
       <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-indigo-600 flex items-center justify-center shadow-glowEmerald shrink-0">
-          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c4.97 0 9 4.03 9 9 0 4.41-3.18 8.08-7.38 8.85-.54.1-1.12-.29-1.12-.84v-2.01c0-1.66-1.34-3-3-3H7.5c-.55 0-.94-.58-.84-1.12C7.43 9.68 11.1 6.5 15.5 6.5M3 21c0-4.97 4.03-9 9-9" />
-          </svg>
+        <div class="w-11 h-11 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-bold text-lg">
+          G
         </div>
         <div>
-          <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight bg-gradient-to-r from-white via-emerald-200 to-indigo-200 bg-clip-text text-transparent">
-            Grow a Garden — Pet Narxlari & Inventar
-          </h1>
-          <p class="text-xs sm:text-sm text-slate-400">
-            Vaznni bosing → narxini ko‘ring → lotga qo‘shing → Telegram botga o‘ting
-          </p>
+          <h1 class="text-2xl font-bold text-white">Grow a Garden — Pet Narxlari &amp; Inventar</h1>
+          <p class="text-sm text-slate-400">Vaznni bosing → narxini ko‘ring → lotga qo‘shing → Telegram botga o‘ting</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2.5">
-        <button id="refreshBtn" type="button" title="Serverdan yangilash"
-          class="inline-flex items-center justify-center px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 font-semibold text-sm border border-slate-700 transition-all active:scale-95">
+      <div class="flex items-center gap-2">
+        <button id="refreshBtn" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">
           ↻
         </button>
-
-        <button id="openAddPetBtn" type="button"
-          class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-sm border border-slate-700 transition-all active:scale-95">
-          <span>+ Pet qo‘shish</span>
+        <button id="openAddModalBtn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold border border-slate-600/50 transition">
+          + Pet qo‘shish
         </button>
-
-        <button id="openLotBtn" type="button"
-          class="inline-flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold text-sm shadow-glowEmerald transition-all active:scale-95 border border-emerald-400/20">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-          </svg>
-          <span>Lot</span>
-          <span id="lotBadgeCount" class="px-2 py-0.5 text-xs font-bold rounded-full bg-slate-950/60 text-emerald-300">0</span>
+        <button id="openLotBtn" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold flex items-center gap-2 transition">
+          <span>🛒 Lot</span>
+          <span id="lotCount" class="px-2 py-0.5 rounded-full bg-black/30 text-xs">0</span>
         </button>
       </div>
-    </div>
-  </header>
+    </header>
 
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-    <!-- KPI Xulosa -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Umumiy statistika">
-      <div class="glass-card rounded-2xl p-5 border border-slate-800">
-        <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Jami petlar</span>
-        <div id="kpiTotalPets" class="mt-3 text-2xl sm:text-3xl font-extrabold text-white">0 ta</div>
-        <div id="kpiTotalTypes" class="mt-1 text-xs text-slate-400">0 xil pet turi</div>
+    <!-- Stats (3 ta karta: API holati olib tashlangan) -->
+    <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div class="glass rounded-2xl p-5">
+        <div class="text-xs uppercase tracking-wider text-slate-400">Jami Petlar</div>
+        <div id="totalPetsCount" class="text-3xl font-bold text-white mt-2">0 ta</div>
+        <div id="totalSpeciesCount" class="text-sm text-slate-400 mt-1">0 xil pet turi</div>
       </div>
 
-      <div class="glass-card rounded-2xl p-5 border border-slate-800 shadow-glowEmerald">
-        <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Umumiy taxminiy qiymat</span>
-        <div id="kpiTotalSum" class="mt-3 text-2xl sm:text-3xl font-extrabold text-emerald-400">0 so'm</div>
-        <div id="kpiTotalUsd" class="mt-1 text-xs text-slate-400">≈ $0.00 USD (1 USD = 12 135 so'm)</div>
+      <div class="glass rounded-2xl p-5">
+        <div class="text-xs uppercase tracking-wider text-slate-400">Umumiy Taxminiy Qiymat</div>
+        <div id="totalValueSom" class="text-3xl font-bold text-emerald-400 mt-2">0 so'm</div>
+        <div id="totalValueUsd" class="text-sm text-slate-400 mt-1">≈ $0.00 USD (1 USD = 12 135 so'm)</div>
       </div>
 
-      <div class="glass-card rounded-2xl p-5 border border-slate-800">
-        <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Eng qimmat pet</span>
-        <div id="kpiTopPetName" class="mt-3 text-xl sm:text-2xl font-extrabold text-white truncate">—</div>
-        <div id="kpiTopPetInfo" class="mt-1 text-xs text-amber-300/90">—</div>
-      </div>
-
-      <div class="glass-card rounded-2xl p-5 border border-slate-800">
-        <span class="text-xs font-medium uppercase tracking-wider text-slate-400">API holati</span>
-        <div id="kpiApiStatus" class="mt-3 text-xl sm:text-2xl font-extrabold text-cyan-300">Tekshirilmoqda...</div>
-        <div id="kpiApiUrl" class="mt-1 text-xs text-slate-400 truncate">http://localhost:5000</div>
+      <div class="glass rounded-2xl p-5">
+        <div class="text-xs uppercase tracking-wider text-slate-400">Eng Qimmat Pet</div>
+        <div id="topPetName" class="text-2xl font-bold text-white mt-2">—</div>
+        <div id="topPetPrice" class="text-sm text-amber-400 mt-1">—</div>
       </div>
     </section>
 
-    <!-- Qidiruv, Saralash va Filtr -->
-    <section class="glass-card rounded-2xl p-4 sm:p-5 border border-slate-800 space-y-4">
-      <div class="flex flex-col lg:flex-row lg:items-center gap-3">
-        <div class="relative flex-1">
-          <svg class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-          </svg>
-          <input id="searchInput" type="text" placeholder="Pet nomi bo'yicha qidirish (masalan: Mimic, Butterfly, Orca)..."
-            class="w-full pl-11 pr-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50" />
-        </div>
-
-        <select id="sortSelect" aria-label="Saralash"
-          class="px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80 text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50">
-          <option value="price-desc">Eng qimmatidan</option>
-          <option value="weight-desc">Eng og'iridan (maks. kg)</option>
-          <option value="count-desc">Soni bo'yicha</option>
-          <option value="name-asc">Nomi bo'yicha (A–Z)</option>
-        </select>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2" id="filterButtons">
-        <button data-filter="all" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500 text-slate-950">Barchasi</button>
-        <button data-filter="huge" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700/70">Titanic / Huge (20kg+)</button>
-        <button data-filter="top" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700/70">Yuqori (Top)</button>
-        <button data-filter="mid" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700/70">O'rta</button>
-        <button data-filter="bulk" class="filter-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 text-slate-300 border border-slate-700/70">Bulk / Ko'plik</button>
+    <!-- Search & Filters -->
+    <section class="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+      <input
+        id="searchInput"
+        type="text"
+        placeholder="Pet nomini qidiring..."
+        class="w-full sm:w-72 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-400"
+      />
+      <div class="flex flex-wrap gap-2" id="filterBtns">
+        <button data-filter="all" class="filter-btn px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-medium">Barchasi</button>
+        <button data-filter="top" class="filter-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm font-medium">Yuqori</button>
+        <button data-filter="huge" class="filter-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm font-medium">Huge / Titanic</button>
+        <button data-filter="mid" class="filter-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm font-medium">O‘rta</button>
+        <button data-filter="bulk" class="filter-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm font-medium">Bulk</button>
       </div>
     </section>
 
-    <div class="flex items-center justify-between text-xs text-slate-400 px-1">
-      <span id="resultsCount">0 xil pet ko'rsatilmoqda</span>
-      <span>Vaznni bosib tanlang • 1 USD = 12 135 so'm</span>
-    </div>
+    <!-- Pets Grid -->
+    <section id="petsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></section>
+  </div>
 
-    <section id="cardsView" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"></section>
-
-    <div id="emptyState" class="hidden glass-card rounded-2xl border border-slate-800 p-12 text-center">
-      <p class="text-slate-300 font-semibold text-base">Hech qanday pet topilmadi</p>
-      <p class="text-slate-500 text-sm mt-1">Qidiruv so'zini yoki filtrni o'zgartirib ko'ring.</p>
-    </div>
-  </main>
-
-  <!-- Lot Drawer -->
-  <div id="lotOverlay" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-40 hidden"></div>
-  <aside id="lotDrawer"
-    class="fixed top-0 right-0 h-full w-full max-w-md bg-slate-900 border-l border-slate-800 z-50 transform translate-x-full transition-transform duration-300 flex flex-col shadow-2xl">
-    <div class="p-5 border-b border-slate-800 flex items-center justify-between">
-      <div>
-        <h2 class="text-lg font-bold text-white">Lot / Savat</h2>
-        <p class="text-xs text-slate-400">Tanlangan kg variantlar va Telegram botga yuborish</p>
-      </div>
-      <button id="closeLotBtn" type="button" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800">✕</button>
-    </div>
-
-    <div id="lotItemsList" class="flex-1 overflow-y-auto p-5 space-y-3"></div>
-
-    <div class="p-5 border-t border-slate-800 bg-slate-950/60 space-y-3">
-      <div class="flex items-center justify-between text-sm text-slate-400">
-        <span>Tanlangan dona:</span>
-        <span id="lotTotalUnits" class="font-semibold text-white">0 ta</span>
-      </div>
+  <!-- Add Pet Modal -->
+  <div id="addModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+    <div class="glass rounded-2xl w-full max-w-md p-6 space-y-4">
       <div class="flex items-center justify-between">
-        <span class="text-sm text-slate-300">Jami narx:</span>
-        <span id="lotTotalSum" class="text-xl font-extrabold text-emerald-400">0 so'm</span>
+        <h2 class="text-lg font-bold text-white">Yangi Pet Qo‘shish</h2>
+        <button id="closeAddModalBtn" class="text-slate-400 hover:text-white text-xl">&times;</button>
       </div>
-      <div class="flex items-center justify-between text-xs text-indigo-300">
-        <span>USD:</span>
-        <span id="lotTotalUsd" class="font-semibold">$0.00</span>
+      <div class="space-y-3">
+        <input id="newPetName" type="text" placeholder="Pet nomi (masalan: Mimic Octopus)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+        <input id="newPetWeight" type="number" step="0.01" placeholder="Vazni (kg)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+        <input id="newPetPrice" type="number" placeholder="Narxi (so'm)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
+        <input id="newPetCategory" type="text" placeholder="Kategoriya (masalan: Yuqori)" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-sm text-white" />
       </div>
-
-      <div class="grid grid-cols-2 gap-2.5 pt-1">
-        <button id="clearLotBtn" type="button" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold">Tozalash</button>
-        <button id="copyLotBtn" type="button" class="px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-semibold">Nusxa olish</button>
-      </div>
-
-      <button id="openBotBtn" type="button"
-        class="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-cyan-600 hover:from-emerald-500 hover:to-cyan-500 text-white font-bold text-sm shadow-glowEmerald transition-all active:scale-95">
-        <span>Botga o‘tish (Telegram)</span>
+      <button id="savePetBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm">
+        Saqlash
       </button>
-    </div>
-  </aside>
-
-  <!-- Yangi pet qo'shish modali (lokal/offline rejimi uchun) -->
-  <div id="addPetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-lg font-bold text-white">Yangi pet qo‘shish</h3>
-          <p class="text-xs text-slate-400">Serverga ulanmagan bo‘lsa, vaqtincha brauzerda saqlanadi</p>
-        </div>
-        <button id="closeAddPetBtn" type="button" class="text-slate-400 hover:text-white">✕</button>
-      </div>
-      <form id="addPetForm" class="space-y-3">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Pet nomi</label>
-          <input id="newPetName" required type="text" placeholder="Masalan: Kitsune"
-            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Toifa</label>
-          <select id="newPetCategory" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
-            <option value="Yuqori">Yuqori</option>
-            <option value="O'rta">O'rta</option>
-            <option value="Bulk">Bulk</option>
-            <option value="Titanic">Titanic</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Vaznlar (kg, vergul bilan)</label>
-          <input id="newPetWeights" required type="text" placeholder="Masalan: 12.50, 24.10"
-            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Umumiy taxminiy narx (so'm)</label>
-          <input id="newPetTotal" required type="number" min="100" step="100" placeholder="Masalan: 25000"
-            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-        </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm text-white">
-          Saqlash
-        </button>
-      </form>
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold shadow-lg opacity-0 pointer-events-none transition-all duration-300"></div>
-
-  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-xs text-slate-500 border-t border-slate-900 mt-10">
-    Grow a Garden — Taxminiy narxlar va inventar boshqaruv paneli. Telegram bot bilan sinxron ishlaydi.
-  </footer>
+  <!-- Lot Modal -->
+  <div id="lotModal" class="fixed inset-0 bg-black/70 hidden items-center justify-center p-4 z-50">
+    <div class="glass rounded-2xl w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-bold text-white">Sizning Lotingiz</h2>
+        <button id="closeLotModalBtn" class="text-slate-400 hover:text-white text-xl">&times;</button>
+      </div>
+      <div id="lotItems" class="space-y-2 max-h-64 overflow-y-auto text-sm"></div>
+      <div class="flex items-center justify-between border-t border-slate-700 pt-3">
+        <span class="text-slate-400">Jami:</span>
+        <span id="lotTotal" class="text-lg font-bold text-emerald-400">0 so'm</span>
+      </div>
+      <button id="checkoutLotBtn" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm">
+        Telegram Botda Rasmiylashtirish
+      </button>
+    </div>
+  </div>
 
   <script>
+    const API_BASE = window.location.origin;
+    const BOT_USERNAME = "GenBloxRb_Bot"; // Kerak bo'lsa o'z bot usernamingizga almashtiring
     const USD_RATE = 12135;
-    // O'zingizning Telegram bot username'ingizni kiriting (@ belgisiz)
-    const TELEGRAM_BOT_USERNAME = "@GenBloxRb_bot";
-    // Flask API manzili (agar sayt Flask'ning o'zidan ochilsa window.location.origin ishlaydi)
-    const API_URL = window.location.origin.startsWith("http")
-      ? window.location.origin
-      : "http://localhost:5000";
-    const STORAGE_KEY = "gag_pets_fallback_v1";
 
-    const fallbackPetsData = [
-      { id: 1, name: "Mimic Octopus", weights: [61.53, 10.53, 122.21], category: "Yuqori / Titanic & Huge", total: 111000, filterTags: ["top", "huge"] },
-      { id: 2, name: "Butterfly", weights: [1.77, 0.91, 2.51], category: "Yuqori", total: 66000, filterTags: ["top"] },
-      { id: 3, name: "Headless Horseman", weights: [1.45, 2.06], category: "Yuqori", total: 27000, filterTags: ["top"] },
-      { id: 4, name: "Capybara", weights: [7.36, 6.61, 5.06, 5.40, 6.63], category: "O'rta", total: 27000, filterTags: ["mid"] },
-      { id: 5, name: "Orca", weights: [180.16], category: "Titanic", total: 25000, filterTags: ["huge", "top"] },
-      { id: 6, name: "Swan", weights: [4.32, 5.25, 4.47, 1.83, 7.00, 4.53, 8.79, 7.82, 8.02, 6.20, 6.65, 10.98], category: "Bulk", total: 22000, filterTags: ["bulk"] },
-      { id: 7, name: "Dragonfly", weights: [2.30, 2.22], category: "Yuqori", total: 21000, filterTags: ["top"] },
-      { id: 8, name: "Reindeer", weights: [5.55, 4.57, 2.67, 2.18, 10.81, 2.15, 1.55, 2.19, 2.07, 5.05, 1.47], category: "Bulk", total: 21000, filterTags: ["bulk"] }
-    ];
+    let pets = [];
+    let lot = [];
+    let activeFilter = "all";
 
-    let petsData = [];
-    let apiOnline = false;
+    const fmtSom = (n) => `${Number(n || 0).toLocaleString("ru-RU")} so'm`;
 
-    let state = {
-      search: "",
-      filter: "all",
-      sort: "price-desc",
-      selectedWeightIdx: {},
-      lot: []
-    };
-
-    const formatSom = (num) => Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " so'm";
-    const getMaxWeight = (weights) => Math.max(...(weights && weights.length ? weights : [0]));
-
-    function showToast(msg) {
-      const toast = document.getElementById("toast");
-      toast.textContent = msg;
-      toast.classList.remove("opacity-0", "pointer-events-none");
-      toast.classList.add("opacity-100");
-      setTimeout(() => {
-        toast.classList.add("opacity-0", "pointer-events-none");
-        toast.classList.remove("opacity-100");
-      }, 2400);
-    }
-
-    function getWeightPrice(pet, weightIdx) {
-      const weights = pet.weights || [];
-      if (weights.length <= 1) return pet.total || 0;
-      const sumW = weights.reduce((a, b) => a + b, 0) || 1;
-      const w = weights[weightIdx] ?? weights[0];
-      const ratio = 0.7 * (w / sumW) + 0.3 * (1 / weights.length);
-      return Math.max(500, Math.round(((pet.total || 0) * ratio) / 500) * 500);
-    }
-
-    async function fetchPetsFromServer() {
-      document.getElementById("kpiApiUrl").textContent = API_URL;
+    async function loadPets() {
       try {
-        const res = await fetch(`${API_URL}/api/pets`, { cache: "no-store" });
-        if (!res.ok) throw new Error("API error");
+        const res = await fetch(`${API_BASE}/api/pets`);
         const data = await res.json();
-        petsData = data.map(p => ({ ...p, count: (p.weights || []).length }));
-        apiOnline = true;
-        document.getElementById("kpiApiStatus").textContent = "Ulangan (Online)";
-        document.getElementById("kpiApiStatus").className = "mt-3 text-xl sm:text-2xl font-extrabold text-emerald-400";
+        pets = Array.isArray(data) ? data : [];
       } catch (e) {
-        apiOnline = false;
-        try {
-          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-          petsData = Array.isArray(saved) && saved.length ? saved : structuredClone(fallbackPetsData);
-        } catch {
-          petsData = structuredClone(fallbackPetsData);
-        }
-        petsData = petsData.map(p => ({ ...p, count: (p.weights || []).length }));
-        document.getElementById("kpiApiStatus").textContent = "Offline (Lokal)";
-        document.getElementById("kpiApiStatus").className = "mt-3 text-xl sm:text-2xl font-extrabold text-amber-300";
+        console.error("Pets yuklanmadi:", e);
+        pets = [];
       }
-      render();
-      renderLot();
+      renderStats();
+      renderPets();
     }
 
-    function selectWeight(petId, idx) {
-      state.selectedWeightIdx[petId] = idx;
-      render();
+    function renderStats() {
+      const totalCount = pets.reduce((sum, p) => sum + (p.weights?.length || 0), 0);
+      const totalSom = pets.reduce((sum, p) => sum + Number(p.total || 0), 0);
+      const topPet = [...pets].sort((a, b) => Number(b.total || 0) - Number(a.total || 0))[0];
+
+      document.getElementById("totalPetsCount").textContent = `${totalCount} ta`;
+      document.getElementById("totalSpeciesCount").textContent = `${pets.length} xil pet turi`;
+      document.getElementById("totalValueSom").textContent = fmtSom(totalSom);
+      document.getElementById("totalValueUsd").textContent = `≈ $${(totalSom / USD_RATE).toFixed(2)} USD (1 USD = 12 135 so'm)`;
+      document.getElementById("topPetName").textContent = topPet ? topPet.name : "—";
+      document.getElementById("topPetPrice").textContent = topPet ? fmtSom(topPet.total) : "—";
     }
 
-    function addSelectedToLot(petId) {
-      const pet = petsData.find(p => p.id === petId);
-      if (!pet || !pet.weights?.length) return;
-      const idx = state.selectedWeightIdx[petId] ?? 0;
-      const weight = pet.weights[idx];
-      const price = getWeightPrice(pet, idx);
-      const key = `${pet.id}-${idx}`;
+    function renderPets() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const grid = document.getElementById("petsGrid");
 
-      if (state.lot.some(item => item.key === key)) {
-        showToast(`${pet.name} (${weight.toFixed(2)} kg) allaqachon lotda!`);
+      const filtered = pets.filter((p) => {
+        const matchQuery = !q || p.name.toLowerCase().includes(q);
+        const tags = p.filterTags || [];
+        const matchFilter = activeFilter === "all" || tags.includes(activeFilter);
+        return matchQuery && matchFilter;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="glass rounded-2xl p-6 text-slate-400 col-span-full text-center">Petlar topilmadi.</div>`;
         return;
       }
 
-      state.lot.push({ key, petId: pet.id, name: pet.name, weight, price });
-      render();
-      renderLot();
-      showToast(`+ ${pet.name} (${weight.toFixed(2)} kg) lotga qo‘shildi`);
+      grid.innerHTML = filtered.map((pet) => {
+        const weights = pet.weights || [];
+        const unitPrice = weights.length ? Math.round(Number(pet.total || 0) / weights.length) : Number(pet.total || 0);
+        const weightButtons = weights.map((w) => `
+          <button
+            onclick="addToLot(${pet.id}, '${pet.name.replace(/'/g, "\\'")}', ${w}, ${unitPrice})"
+            class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600/30 border border-slate-700 text-xs text-slate-200 transition"
+          >
+            ${w} kg
+          </button>
+        `).join("");
+
+        return `
+          <div class="glass rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <div>
+              <div class="flex items-start justify-between gap-2">
+                <h3 class="text-lg font-bold text-white">${pet.name}</h3>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-800 text-xs text-slate-300">${pet.category || "Inventar"}</span>
+              </div>
+              <div class="text-emerald-400 font-semibold mt-2">${fmtSom(pet.total)}</div>
+              <div class="flex flex-wrap gap-1.5 mt-3">${weightButtons}</div>
+            </div>
+            <div class="text-xs text-slate-400">Vaznni bosib lotga qo‘shing</div>
+          </div>
+        `;
+      }).join("");
     }
 
-    function removeLotKey(key) {
-      state.lot = state.lot.filter(item => item.key !== key);
-      render();
-      renderLot();
+    function addToLot(petId, name, weight, price) {
+      lot.push({ petId, name, weight, price });
+      updateLotUI();
     }
 
-    function updateKPIs() {
-      const totalUnits = petsData.reduce((a, p) => a + (p.weights?.length || 0), 0);
-      const totalSum = petsData.reduce((a, p) => a + (p.total || 0), 0);
-      const topPet = [...petsData].sort((a, b) => (b.total || 0) - (a.total || 0))[0];
+    function removeFromLot(index) {
+      lot.splice(index, 1);
+      updateLotUI();
+    }
 
-      document.getElementById("kpiTotalPets").textContent = `${totalUnits} ta`;
-      document.getElementById("kpiTotalTypes").textContent = `${petsData.length} xil pet turi`
+    function updateLotUI() {
+      document.getElementById("lotCount").textContent = lot.length;
+      const total = lot.reduce((s, i) => s + Number(i.price || 0), 0);
+      document.getElementById("lotTotal").textContent = fmtSom(total);
+
+      const box = document.getElementById("lotItems");
+      if (!lot.length) {
+        box.innerHTML = `<div class="text-slate-400">Lot bo‘sh.</div>`;
+        return;
+      }
+      box.innerHTML = lot.map((item, idx) => `
+        <div class="flex items-center justify-between bg-slate-900/80 px-3 py-2 rounded-xl">
+          <span>${item.name} — ${item.weight} kg (${fmtSom(item.price)})</span>
+          <button onclick="removeFromLot(${idx})" class="text-rose-400 hover:text-rose-300 text-xs">O‘chirish</button>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderPets);
+    document.getElementById("refreshBtn").addEventListener("click", loadPets);
+
+    document.querySelectorAll(".filter-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll(".filter-btn").forEach((b) => {
+          b.className = "filter-btn px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 text-sm font-medium";
+        });
+        btn.className = "filter-btn px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-sm font-medium";
+        renderPets();
+      });
+    });
+
+    const addModal = document.getElementById("addModal");
+    document.getElementById("openAddModalBtn").onclick = () => addModal.classList.replace("hidden", "flex");
+    document.getElementById("closeAddModalBtn").onclick = () => addModal.classList.replace("flex", "hidden");
+
+    document.getElementById("savePetBtn").onclick = async () => {
+      const name = document.getElementById("newPetName").value.trim();
+      const weight = parseFloat(document.getElementById("newPetWeight").value);
+      const total = parseInt(document.getElementById("newPetPrice").value, 10);
+      const category = document.getElementById("newPetCategory").value.trim() || "O'rta";
+
+      if (!name || isNaN(weight) || isNaN(total)) {
+        alert("Nom, vazn va narxni to‘g‘ri kiriting.");
+        return;
+      }
+
+      const res = await fetch(`${API_BASE}/api/pets`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, weight, total, category })
+      });
+
+      if (res.ok) {
+        addModal.classList.replace("flex", "hidden");
+        document.getElementById("newPetName").value = "";
+        document.getElementById("newPetWeight").value = "";
+        document.getElementById("newPetPrice").value = "";
+        document.getElementById("newPetCategory").value = "";
+        await loadPets();
+      } else {
+        alert("Saqlashda xatolik yuz berdi.");
+      }
+    };
+
+    const lotModal = document.getElementById("lotModal");
+    document.getElementById("openLotBtn").onclick = () => {
+      updateLotUI();
+      lotModal.classList.replace("hidden", "flex");
+    };
+    document.getElementById("closeLotModalBtn").onclick = () => lotModal.classList.replace("flex", "hidden");
+
+    document.getElementById("checkoutLotBtn").onclick = async () => {
+      if (!lot.length) return;
+      const res = await fetch(`${API_BASE}/api/order`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: lot })
+      });
+      const data = await res.json();
+      if (data.order_id) {
+        window.open(`https://t.me/${BOT_USERNAME}?start=lot_${data.order_id}`, "_blank");
+      } else {
+        alert("Buyurtma yaratilmadi.");
+      }
+    };
+
+    updateLotUI();
+    loadPets();
+  </script>
+</body>
+</html>
