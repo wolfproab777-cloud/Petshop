@@ -1,8 +1,8 @@
-import asyncio
 import json
 import os
 import threading
 import uuid
+import requests
 from flask import Flask, jsonify, request, send_file
 from flask_cors import CORS
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
@@ -13,15 +13,20 @@ from telegram.ext import (
     ContextTypes,
 )
 
-# ====== SOZLAMALAR ======
+# ====== SOZLAMALAR (Render Environment Variables) ======
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "0"))
-ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "").lstrip("@")
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "").lstrip("@").strip()
+
+FIREBASE_DB_URL = os.environ.get("FIREBASE_DB_URL", "").rstrip("/")
+FIREBASE_AUTH = os.environ.get("FIREBASE_AUTH", "").strip()
+
 DATA_FILE = "pets.json"
 ORDERS_FILE = "orders.json"
-# ========================
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+# ========================================================
 
-# Bozor narxlari (1 kg uchun taxminiy asosiy narx — so'mda)
+# Bozor narxlari (so'mda)
 MARKET_BASE_PRICES = {
     "mimic octopus": 18000,
     "butterfly": 22000,
@@ -65,24 +70,77 @@ DEFAULT_PETS = [
     {"id": 6, "name": "Swan", "weights": [4.32, 5.25, 4.47, 1.83, 7.00, 4.53, 8.79, 7.82, 8.02, 6.20, 6.65, 10.98], "category": "Bulk", "total": 22000, "filterTags": ["bulk"]},
     {"id": 7, "name": "Dragonfly", "weights": [2.30, 2.22], "category": "Yuqori", "total": 21000, "filterTags": ["top"]},
     {"id": 8, "name": "Reindeer", "weights": [5.55, 4.57, 2.67, 2.18, 10.81, 2.15, 1.55, 2.19, 2.07, 5.05, 1.47], "category": "Bulk", "total": 21000, "filterTags": ["bulk"]},
+    {"id": 9, "name": "New Year's Dragon", "weights": [1.97], "category": "Yuqori", "total": 18000, "filterTags": ["top"]},
+    {"id": 10, "name": "Ostrich", "weights": [5.22, 5.06, 4.81, 4.76, 1.64], "category": "O'rta", "total": 15000, "filterTags": ["mid"]},
+    {"id": 11, "name": "Brontosaurus", "weights": [3.89], "category": "Yuqori", "total": 15000, "filterTags": ["top"]},
+    {"id": 12, "name": "T-Rex", "weights": [6.23], "category": "Yuqori", "total": 13000, "filterTags": ["top"]},
+    {"id": 13, "name": "Triceratops", "weights": [7.33, 10.10, 7.24, 6.82], "category": "O'rta", "total": 13000, "filterTags": ["mid"]},
+    {"id": 14, "name": "Phoenix", "weights": [4.06], "category": "Yuqori", "total": 12000, "filterTags": ["top"]},
+    {"id": 15, "name": "Yeti", "weights": [4.30, 1.23, 1.73, 1.95], "category": "O'rta", "total": 12000, "filterTags": ["mid"]},
+    {"id": 16, "name": "Griffin", "weights": [2.17], "category": "Yuqori", "total": 11000, "filterTags": ["top"]},
+    {"id": 17, "name": "Elephant", "weights": [6.85, 3.62], "category": "O'rta", "total": 11000, "filterTags": ["mid"]},
+    {"id": 18, "name": "Reaper", "weights": [8.31], "category": "Yuqori", "total": 11000, "filterTags": ["top"]},
+    {"id": 19, "name": "French Fry Ferret", "weights": [4.73], "category": "O'rta", "total": 8000, "filterTags": ["mid"]},
+    {"id": 20, "name": "Rhino", "weights": [7.60, 6.32], "category": "O'rta", "total": 6000, "filterTags": ["mid"]},
+    {"id": 21, "name": "Ruby Squid", "weights": [5.75], "category": "O'rta", "total": 5000, "filterTags": ["mid"]},
+    {"id": 22, "name": "Mizuchi", "weights": [2.11], "category": "O'rta", "total": 5000, "filterTags": ["mid"]},
+    {"id": 23, "name": "Moon Cat", "weights": [1.88], "category": "O'rta", "total": 5000, "filterTags": ["mid"]},
+    {"id": 24, "name": "Night Owl", "weights": [5.10], "category": "O'rta", "total": 4000, "filterTags": ["mid"]},
+    {"id": 25, "name": "Seal", "weights": [7.92], "category": "O'rta", "total": 4000, "filterTags": ["mid"]},
+    {"id": 26, "name": "Nihonzaru", "weights": [23.69], "category": "Semi-Huge", "total": 4000, "filterTags": ["huge", "mid"]},
+    {"id": 27, "name": "Bald Eagle", "weights": [5.14], "category": "O'rta", "total": 4000, "filterTags": ["mid"]},
+    {"id": 28, "name": "Pachycephalosaurus", "weights": [5.31], "category": "O'rta", "total": 3000, "filterTags": ["mid"]},
+    {"id": 29, "name": "Sea Otter", "weights": [1.04], "category": "O'rta", "total": 2000, "filterTags": ["mid"]},
+    {"id": 30, "name": "Cocoa Cat", "weights": [2.46], "category": "O'rta", "total": 2000, "filterTags": ["mid"]},
+    {"id": 31, "name": "Woody", "weights": [4.00], "category": "Bulk", "total": 1000, "filterTags": ["bulk"]},
 ]
 
-def load_json(path, fallback):
-    if not os.path.exists(path):
-        with open(path, "w", encoding="utf-8") as f:
+# ================= FIREBASE + FAYL BAZASI =================
+def _fb_url(node: str) -> str:
+    url = f"{FIREBASE_DB_URL}/{node}.json"
+    return f"{url}?auth={FIREBASE_AUTH}" if FIREBASE_AUTH else url
+
+def load_json(path: str, fallback):
+    node = path.replace(".json", "")
+    if FIREBASE_DB_URL:
+        try:
+            r = requests.get(_fb_url(node), timeout=10)
+            if r.ok:
+                data = r.json()
+                if data is not None:
+                    if node == "pets" and isinstance(data, dict):
+                        data = [v for v in data.values() if v is not None]
+                    return data
+                # Firebase bo'sh bo'lsa boshlang'ich ma'lumotni yozib qo'yamiz
+                save_json(path, fallback)
+                return fallback
+        except Exception as e:
+            print("Firebase GET xato:", e)
+
+    local_path = os.path.join(BASE_DIR, path)
+    if not os.path.exists(local_path):
+        with open(local_path, "w", encoding="utf-8") as f:
             json.dump(fallback, f, ensure_ascii=False, indent=2)
         return fallback
-    with open(path, "r", encoding="utf-8") as f:
+    with open(local_path, "r", encoding="utf-8") as f:
         return json.load(f)
 
-def save_json(path, data):
-    with open(path, "w", encoding="utf-8") as f:
+def save_json(path: str, data):
+    node = path.replace(".json", "")
+    if FIREBASE_DB_URL:
+        try:
+            r = requests.put(_fb_url(node), json=data, timeout=10)
+            if not r.ok:
+                print("Firebase PUT xato:", r.status_code, r.text)
+        except Exception as e:
+            print("Firebase PUT xato:", e)
+
+    local_path = os.path.join(BASE_DIR, path)
+    with open(local_path, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 def calc_auto_price(pet_name: str, weight: float) -> int:
-    """Bozor narxiga qarab avtomatik narx hisoblash (so'm)."""
     base = MARKET_BASE_PRICES.get(pet_name.strip().lower(), 5000)
-    # Vazn oshgani sari multiplikator
     if weight >= 100:
         mult = 2.8
     elif weight >= 50:
@@ -96,26 +154,35 @@ def calc_auto_price(pet_name: str, weight: float) -> int:
     return int(round((base * mult) / 500) * 500)
 
 def format_som(n: int) -> str:
-    return f"{n:,}".replace(",", " ") + " so'm"
+    return f"{int(n):,}".replace(",", " ") + " so'm"
 
 # ================= FLASK API =================
 app = Flask(__name__)
 CORS(app)
 
-@app.route("/")
-def index():
-    base_dir = os.path.dirname(os.path.abspath(__file__))
+def _find_html_file():
     candidates = [
-        os.path.join(base_dir, "index.html"),
-        os.path.join(base_dir, "Index.html"),
+        os.path.join(BASE_DIR, "index.html"),
+        os.path.join(BASE_DIR, "Index.html"),
         os.path.join(os.getcwd(), "index.html"),
         os.path.join(os.getcwd(), "Index.html"),
     ]
     for path in candidates:
         if os.path.exists(path):
-            return send_file(path)
-    return f"index.html topilmadi! base_dir={base_dir}, files={os.listdir(base_dir)}"
-    
+            return path
+    return None
+
+@app.route("/")
+def index():
+    html_path = _find_html_file()
+    if html_path:
+        return send_file(html_path)
+    return f"index.html topilmadi! base_dir={BASE_DIR}, files={os.listdir(BASE_DIR)}", 404
+
+@app.route("/health")
+def health():
+    return "OK", 200
+
 @app.route("/api/pets", methods=["GET"])
 def api_get_pets():
     pets = load_json(DATA_FILE, DEFAULT_PETS)
@@ -123,15 +190,17 @@ def api_get_pets():
 
 @app.route("/api/order", methods=["POST"])
 def api_create_order():
-    """Sayt lot bosganda shu endpointga yuboradi va order_id oladi."""
-    body = request.get_json(force=True)
+    body = request.get_json(force=True) or {}
     items = body.get("items", [])
     if not items:
         return jsonify({"error": "Lot bo'sh"}), 400
 
     orders = load_json(ORDERS_FILE, {})
+    if not isinstance(orders, dict):
+        orders = {}
+
     order_id = uuid.uuid4().hex[:8]
-    total = sum(int(i["price"]) for i in items)
+    total = sum(int(i.get("price", 0)) for i in items)
 
     orders[order_id] = {
         "id": order_id,
@@ -147,9 +216,9 @@ def api_create_order():
 async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     args = context.args
     if args and args[0].startswith("lot_"):
-        order_id = args[0].replace("lot_", "").strip()
+        order_id = args[0].replace("lot_", "", 1).strip()
         orders = load_json(ORDERS_FILE, {})
-        order = orders.get(order_id)
+        order = orders.get(order_id) if isinstance(orders, dict) else None
 
         if not order:
             await update.message.reply_text("❌ Bu lot topilmadi yoki muddati o‘tgan.")
@@ -164,9 +233,7 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
             lines.append(f"• {it['name']} — {it['weight']} kg ({format_som(it['price'])})")
         lines.append(f"\n💰 <b>Jami: {format_som(order['total'])}</b>")
 
-        kb = [
-            [InlineKeyboardButton("💳 To‘lash (Adminga yozish)", callback_data=f"pay:{order_id}")],
-        ]
+        kb = [[InlineKeyboardButton("💳 To‘lash", callback_data=f"pay:{order_id}")]]
         await update.message.reply_text(
             "\n".join(lines),
             parse_mode="HTML",
@@ -176,13 +243,12 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await update.message.reply_text(
         "Salom! Saytdan lot tanlab botga o‘ting.\n"
-        "Admin uchun pet qo‘shish: <code>/add PetNomi kg</code>\n"
+        "Admin: <code>/add PetNomi kg</code>\n"
         "Masalan: <code>/add Mimic Octopus 45.5</code>",
         parse_mode="HTML",
     )
 
 async def add_pet_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    """Admin: /add PetNomi kg"""
     if update.effective_user.id != ADMIN_ID:
         await update.message.reply_text("⛔ Bu buyruq faqat admin uchun.")
         return
@@ -207,7 +273,7 @@ async def add_pet_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     existing = next((p for p in pets if p["name"].lower() == pet_name.lower()), None)
 
     if existing:
-        existing["weights"].append(weight)
+        existing.setdefault("weights", []).append(weight)
         existing["total"] = int(existing.get("total", 0)) + auto_price
         if weight >= 20 and "huge" not in existing.get("filterTags", []):
             existing.setdefault("filterTags", []).append("huge")
@@ -219,7 +285,7 @@ async def add_pet_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
             parse_mode="HTML",
         )
     else:
-        next_id = max((p["id"] for p in pets), default=0) + 1
+        next_id = max((int(p.get("id", 0)) for p in pets), default=0) + 1
         tags = ["huge", "top"] if weight >= 20 else ["mid"]
         category = "Titanic / Huge" if weight >= 20 else "O'rta"
         new_pet = {
@@ -244,11 +310,10 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await query.answer()
     data = query.data
 
-    # 1. User "To'lash" tugmasini bosganda
     if data.startswith("pay:"):
         order_id = data.split(":", 1)[1]
         orders = load_json(ORDERS_FILE, {})
-        order = orders.get(order_id)
+        order = orders.get(order_id) if isinstance(orders, dict) else None
         if not order:
             await query.edit_message_text("❌ Lot topilmadi.")
             return
@@ -259,17 +324,18 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             for i in order["items"]
         )
 
-        # Userga admin Telegram havolasi
-        user_kb = [[InlineKeyboardButton("👤 Adminga yozish", url=f"https://t.me/{ADMIN_USERNAME}")]]
+        buttons = []
+        if ADMIN_USERNAME:
+            buttons.append([InlineKeyboardButton("👤 Adminga yozish", url=f"https://t.me/{ADMIN_USERNAME}")])
+
         await query.edit_message_text(
             f"💳 <b>To‘lov uchun adminga yozing:</b>\n\n{items_text}\n\n"
             f"💰 Jami: <b>{format_som(order['total'])}</b>\n"
             f"🆔 Lot: <code>#{order_id}</code>",
             parse_mode="HTML",
-            reply_markup=InlineKeyboardMarkup(user_kb),
+            reply_markup=InlineKeyboardMarkup(buttons) if buttons else None,
         )
 
-        # Adminga "Ha / Yo'q" tugmalari bilan xabar
         admin_kb = [[
             InlineKeyboardButton("✅ Ha, to‘landi", callback_data=f"confirm:{order_id}"),
             InlineKeyboardButton("❌ Yo‘q, rad etish", callback_data=f"reject:{order_id}"),
@@ -287,29 +353,28 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             reply_markup=InlineKeyboardMarkup(admin_kb),
         )
 
-    # 2. Admin "Ha" tugmasini bosganda -> Saytdan o'chirish
     elif data.startswith("confirm:"):
         if update.effective_user.id != ADMIN_ID:
             return
         order_id = data.split(":", 1)[1]
         orders = load_json(ORDERS_FILE, {})
-        order = orders.get(order_id)
-        if not order or order["status"] != "pending":
+        order = orders.get(order_id) if isinstance(orders, dict) else None
+        if not order or order.get("status") != "pending":
             await query.edit_message_text("Bu buyurtma allaqachon ko‘rib chiqilgan.")
             return
 
         pets = load_json(DATA_FILE, DEFAULT_PETS)
         for item in order["items"]:
-            pet = next((p for p in pets if p["id"] == item["petId"]), None)
+            pet = next((p for p in pets if p["id"] == item.get("petId")), None)
             if pet:
-                # Mos vaznni o'chirish
                 w_target = float(item["weight"])
-                for idx, w in enumerate(pet["weights"]):
+                weights = pet.get("weights", [])
+                for idx, w in enumerate(weights):
                     if abs(float(w) - w_target) < 0.01:
-                        pet["weights"].pop(idx)
-                        pet["total"] = max(0, int(pet["total"]) - int(item["price"]))
+                        weights.pop(idx)
+                        pet["total"] = max(0, int(pet.get("total", 0)) - int(item.get("price", 0)))
                         break
-                if not pet["weights"]:
+                if not weights:
                     pets.remove(pet)
 
         save_json(DATA_FILE, pets)
@@ -323,14 +388,13 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 text=f"✅ Buyurtmangiz (#{order_id}) tasdiqlandi! Rahmat!",
             )
 
-    # 3. Admin "Yo'q" tugmasini bosganda -> Tovar turaveradi, userga rad etildi
     elif data.startswith("reject:"):
         if update.effective_user.id != ADMIN_ID:
             return
         order_id = data.split(":", 1)[1]
         orders = load_json(ORDERS_FILE, {})
-        order = orders.get(order_id)
-        if not order or order["status"] != "pending":
+        order = orders.get(order_id) if isinstance(orders, dict) else None
+        if not order or order.get("status") != "pending":
             await query.edit_message_text("Bu buyurtma allaqachon ko‘rib chiqilgan.")
             return
 
@@ -345,10 +409,13 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
             )
 
 def run_flask():
-    app.run(host="0.0.0.0", port=5000, debug=False, use_reloader=False)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=False, use_reloader=False)
 
 def main():
-    # Flaskni alohida thread'da ishga tushiramiz
+    if not BOT_TOKEN:
+        raise RuntimeError("BOT_TOKEN Environment Variable kiritilmagan!")
+
     threading.Thread(target=run_flask, daemon=True).start()
 
     tg_app = Application.builder().token(BOT_TOKEN).build()
@@ -356,8 +423,8 @@ def main():
     tg_app.add_handler(CommandHandler("add", add_pet_cmd))
     tg_app.add_handler(CallbackQueryHandler(button_handler))
 
-    print("Bot va Sayt API (http://localhost:5000) ishga tushdi!")
-    tg_app.run_polling()
+    print("Bot va Flask API ishga tushdi!")
+    tg_app.run_polling(drop_pending_updates=True)
 
 if __name__ == "__main__":
     main()
