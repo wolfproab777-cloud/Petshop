@@ -17,6 +17,7 @@ from telegram.ext import (
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "0"))
 ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "").lstrip("@").strip()
+SITE_URL = os.environ.get("SITE_URL", "https://genbloxrb.onrender.com").rstrip("/")
 
 FIREBASE_DB_URL = os.environ.get("FIREBASE_DB_URL", "").rstrip("/")
 FIREBASE_AUTH = os.environ.get("FIREBASE_AUTH", "").strip()
@@ -271,9 +272,57 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
         return
 
+    kb = [[InlineKeyboardButton("🌐 Saytga o‘tish", url=SITE_URL)]]
     await update.message.reply_text(
-        "Salom! Saytdan lot tanlab botga o‘ting.\n"
-        "Admin: <code>/add PetNomi kg</code>",
+        "Salom! Saytdan lot tanlab botga o‘ting.\n\n"
+        f"🔗 Sayt: {SITE_URL}\n"
+        "📌 Buyruqlar:\n"
+        "• /start — bosh menyu\n"
+        "• /profil — profilingiz va buyurtmalar statistikasi",
+        reply_markup=InlineKeyboardMarkup(kb),
+    )
+
+async def profil_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    orders = load_json(ORDERS_FILE, {})
+
+    confirmed_orders = 0
+    rejected_orders = 0
+    confirmed_items = 0
+    rejected_items = 0
+
+    if isinstance(orders, dict):
+        for order in orders.values():
+            if not isinstance(order, dict):
+                continue
+            if order.get("user_id") != user.id:
+                continue
+            status = order.get("status")
+            items_count = len(order.get("items") or [])
+            if status == "confirmed":
+                confirmed_orders += 1
+                confirmed_items += items_count
+            elif status == "rejected":
+                rejected_orders += 1
+                rejected_items += items_count
+
+    text = (
+        "👤 <b>Profil ma’lumotlari</b>\n\n"
+        f"• Ism: <b>{user.full_name}</b>\n"
+        f"• ID: <code>{user.id}</code>\n"
+        f"• Tasdiqlangan tovarlar: <b>{confirmed_items} ta</b> ({confirmed_orders} ta lot)\n"
+        f"• Rad etilgan tovarlar: <b>{rejected_items} ta</b> ({rejected_orders} ta lot)"
+    )
+    await update.message.reply_text(text, parse_mode="HTML")
+
+async def admin_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id != ADMIN_ID:
+        await update.message.reply_text("⛔ Bu buyruq faqat admin uchun.")
+        return
+
+    await update.message.reply_text(
+        "🛠 <b>Admin buyruqlari:</b>\n"
+        "• <code>/add PetNomi kg</code> — inventarga pet qo‘shish",
         parse_mode="HTML",
     )
 
@@ -431,6 +480,8 @@ def main():
 
     tg_app = Application.builder().token(BOT_TOKEN).build()
     tg_app.add_handler(CommandHandler("start", start_cmd))
+    tg_app.add_handler(CommandHandler("profil", profil_cmd))
+    tg_app.add_handler(CommandHandler("admin", admin_cmd))
     tg_app.add_handler(CommandHandler("add", add_pet_cmd))
     tg_app.add_handler(CallbackQueryHandler(button_handler))
 
