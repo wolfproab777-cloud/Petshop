@@ -26,7 +26,6 @@ ORDERS_FILE = "orders.json"
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 # ========================================================
 
-# Bozor narxlari (so'mda)
 MARKET_BASE_PRICES = {
     "mimic octopus": 18000,
     "butterfly": 22000,
@@ -111,7 +110,6 @@ def load_json(path: str, fallback):
                     if node == "pets" and isinstance(data, dict):
                         data = [v for v in data.values() if v is not None]
                     return data
-                # Firebase bo'sh bo'lsa boshlang'ich ma'lumotni yozib qo'yamiz
                 save_json(path, fallback)
                 return fallback
         except Exception as e:
@@ -188,6 +186,38 @@ def api_get_pets():
     pets = load_json(DATA_FILE, DEFAULT_PETS)
     return jsonify(pets)
 
+@app.route("/api/pets", methods=["POST"])
+def api_add_pet():
+    body = request.get_json(force=True) or {}
+    name = str(body.get("name", "")).strip()
+    try:
+        weight = float(body.get("weight", 0))
+        total = int(body.get("total", 0))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Noto'g'ri qiymat"}), 400
+    if not name or weight <= 0:
+        return jsonify({"error": "Nom va vazn majburiy"}), 400
+
+    category = str(body.get("category", "O'rta")).strip() or "O'rta"
+    pets = load_json(DATA_FILE, DEFAULT_PETS)
+    existing = next((p for p in pets if p["name"].lower() == name.lower()), None)
+    if existing:
+        existing.setdefault("weights", []).append(weight)
+        existing["total"] = int(existing.get("total", 0)) + total
+    else:
+        next_id = max((int(p.get("id", 0)) for p in pets), default=0) + 1
+        tags = ["huge", "top"] if weight >= 20 else ["mid"]
+        pets.insert(0, {
+            "id": next_id,
+            "name": name,
+            "weights": [weight],
+            "category": category,
+            "total": total,
+            "filterTags": tags,
+        })
+    save_json(DATA_FILE, pets)
+    return jsonify({"ok": True})
+
 @app.route("/api/order", methods=["POST"])
 def api_create_order():
     body = request.get_json(force=True) or {}
@@ -243,8 +273,7 @@ async def start_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     await update.message.reply_text(
         "Salom! Saytdan lot tanlab botga o‘ting.\n"
-        "Admin: <code>/add PetNomi kg</code>\n"
-        "Masalan: <code>/add Mimic Octopus 45.5</code>",
+        "Admin: <code>/add PetNomi kg</code>",
         parse_mode="HTML",
     )
 
@@ -254,10 +283,7 @@ async def add_pet_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     if len(context.args) < 2:
-        await update.message.reply_text(
-            "Ishlatish: <code>/add PetNomi kg</code>\nMasalan: <code>/add Kitsune 18.5</code>",
-            parse_mode="HTML",
-        )
+        await update.message.reply_text("Ishlatish: <code>/add PetNomi kg</code>", parse_mode="HTML")
         return
 
     try:
@@ -275,33 +301,25 @@ async def add_pet_cmd(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if existing:
         existing.setdefault("weights", []).append(weight)
         existing["total"] = int(existing.get("total", 0)) + auto_price
-        if weight >= 20 and "huge" not in existing.get("filterTags", []):
-            existing.setdefault("filterTags", []).append("huge")
         save_json(DATA_FILE, pets)
         await update.message.reply_text(
-            f"✅ <b>{existing['name']}</b> ga yangi vazn qo‘shildi!\n"
-            f"➕ {weight} kg (bozor narxi: +{format_som(auto_price)})\n"
-            f"📊 Yangi jami: {format_som(existing['total'])}",
+            f"✅ <b>{existing['name']}</b> ga {weight} kg qo‘shildi! (+{format_som(auto_price)})",
             parse_mode="HTML",
         )
     else:
         next_id = max((int(p.get("id", 0)) for p in pets), default=0) + 1
         tags = ["huge", "top"] if weight >= 20 else ["mid"]
-        category = "Titanic / Huge" if weight >= 20 else "O'rta"
-        new_pet = {
+        pets.insert(0, {
             "id": next_id,
             "name": pet_name,
             "weights": [weight],
-            "category": category,
+            "category": "Titanic / Huge" if weight >= 20 else "O'rta",
             "total": auto_price,
             "filterTags": tags,
-        }
-        pets.insert(0, new_pet)
+        })
         save_json(DATA_FILE, pets)
         await update.message.reply_text(
-            f"🆕 Yangi pet qo‘shildi!\n"
-            f"🐾 <b>{pet_name}</b> — {weight} kg\n"
-            f"💰 Avto bozor narxi: {format_som(auto_price)}",
+            f"🆕 <b>{pet_name}</b> ({weight} kg) qo‘shildi — {format_som(auto_price)}",
             parse_mode="HTML",
         )
 
@@ -346,8 +364,7 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 f"🔔 <b>Yangi buyurtma #{order_id}</b>\n"
                 f"👤 Xaridor: {user.full_name} (@{user.username or 'yo‘q'})\n\n"
                 f"{items_text}\n\n"
-                f"💰 Jami: <b>{format_som(order['total'])}</b>\n\n"
-                f"❓ <b>Tovar to‘landimi?</b>"
+                f"💰 Jami: <b>{format_som(order['total'])}</b>"
             ),
             parse_mode="HTML",
             reply_markup=InlineKeyboardMarkup(admin_kb),
@@ -381,12 +398,9 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         order["status"] = "confirmed"
         save_json(ORDERS_FILE, orders)
 
-        await query.edit_message_text(f"✅ Buyurtma #{order_id} tasdiqlandi! Tovar saytdan o‘chirildi.")
+        await query.edit_message_text(f"✅ Buyurtma #{order_id} tasdiqlandi.")
         if order.get("user_id"):
-            await context.bot.send_message(
-                chat_id=order["user_id"],
-                text=f"✅ Buyurtmangiz (#{order_id}) tasdiqlandi! Rahmat!",
-            )
+            await context.bot.send_message(chat_id=order["user_id"], text=f"✅ Buyurtmangiz (#{order_id}) tasdiqlandi!")
 
     elif data.startswith("reject:"):
         if update.effective_user.id != ADMIN_ID:
@@ -401,12 +415,9 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
         order["status"] = "rejected"
         save_json(ORDERS_FILE, orders)
 
-        await query.edit_message_text(f"❌ Buyurtma #{order_id} rad etildi. Tovar saytda qoldi.")
+        await query.edit_message_text(f"❌ Buyurtma #{order_id} rad etildi.")
         if order.get("user_id"):
-            await context.bot.send_message(
-                chat_id=order["user_id"],
-                text="❌ Tovar rad etildi.",
-            )
+            await context.bot.send_message(chat_id=order["user_id"], text="❌ Tovar rad etildi.")
 
 def run_flask():
     port = int(os.environ.get("PORT", 5000))
