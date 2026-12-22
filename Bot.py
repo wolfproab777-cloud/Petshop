@@ -104,11 +104,18 @@ CORS(app)
 
 @app.route("/")
 def index():
-    # index.html shu papkada bo'lsa to'g'ridan-to'g'ri ochiladi
-    if os.path.exists("index.html"):
-        return send_file("index.html")
-    return "API ishlayapti!"
-
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    candidates = [
+        os.path.join(base_dir, "index.html"),
+        os.path.join(base_dir, "Index.html"),
+        os.path.join(os.getcwd(), "index.html"),
+        os.path.join(os.getcwd(), "Index.html"),
+    ]
+    for path in candidates:
+        if os.path.exists(path):
+            return send_file(path)
+    return f"index.html topilmadi! base_dir={base_dir}, files={os.listdir(base_dir)}"
+    
 @app.route("/api/pets", methods=["GET"])
 def api_get_pets():
     pets = load_json(DATA_FILE, DEFAULT_PETS)
