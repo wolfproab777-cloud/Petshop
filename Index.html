@@ -33,6 +33,16 @@
       -webkit-backdrop-filter: blur(12px);
     }
     .lot-drawer-open { transform: translateX(0); }
+    #lotDrawer {
+  transform: translateX(100%);
+  z-index: 60;
+}
+#lotDrawer.lot-drawer-open {
+  transform: translateX(0) !important;
+}
+#lotOverlay {
+  z-index: 50;
+}
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen selection:bg-emerald-500/30 selection:text-emerald-200 overflow-x-hidden">
