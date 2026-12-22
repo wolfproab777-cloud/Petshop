@@ -68,11 +68,6 @@
           ↻
         </button>
 
-        <button id="openAddPetBtn" type="button"
-          class="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold text-sm border border-slate-700 transition-all active:scale-95">
-          <span>+ Pet qo‘shish</span>
-        </button>
-
         <button id="openLotBtn" type="button"
           class="inline-flex items-center justify-center gap-2.5 px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold text-sm shadow-glowEmerald transition-all active:scale-95 border border-emerald-400/20">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -87,7 +82,7 @@
 
   <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
     <!-- KPI Xulosa -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Umumiy statistika">
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" aria-label="Umumiy statistika">
       <div class="glass-card rounded-2xl p-5 border border-slate-800">
         <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Jami petlar</span>
         <div id="kpiTotalPets" class="mt-3 text-2xl sm:text-3xl font-extrabold text-white">0 ta</div>
@@ -106,7 +101,7 @@
         <div id="kpiTopPetInfo" class="mt-1 text-xs text-amber-300/90">—</div>
       </div>
 
-      <div class="glass-card rounded-2xl p-5 border border-slate-800">
+      <div class="glass-card rounded-2xl p-5 border border-slate-800 hidden">
         <span class="text-xs font-medium uppercase tracking-wider text-slate-400">API holati</span>
         <div id="kpiApiStatus" class="mt-3 text-xl sm:text-2xl font-extrabold text-cyan-300">Tekshirilmoqda...</div>
         <div id="kpiApiUrl" class="mt-1 text-xs text-slate-400 truncate">http://localhost:5000</div>
@@ -194,48 +189,6 @@
       </button>
     </div>
   </aside>
-
-  <!-- Yangi pet qo'shish modali (lokal/offline rejimi uchun) -->
-  <div id="addPetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md rounded-2xl bg-slate-900 border border-slate-800 p-6 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-lg font-bold text-white">Yangi pet qo‘shish</h3>
-          <p class="text-xs text-slate-400">Serverga ulanmagan bo‘lsa, vaqtincha brauzerda saqlanadi</p>
-        </div>
-        <button id="closeAddPetBtn" type="button" class="text-slate-400 hover:text-white">✕</button>
-      </div>
-      <form id="addPetForm" class="space-y-3">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Pet nomi</label>
-          <input id="newPetName" required type="text" placeholder="Masalan: Kitsune"
-            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Toifa</label>
-          <select id="newPetCategory" class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white">
-            <option value="Yuqori">Yuqori</option>
-            <option value="O'rta">O'rta</option>
-            <option value="Bulk">Bulk</option>
-            <option value="Titanic">Titanic</option>
-          </select>
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Vaznlar (kg, vergul bilan)</label>
-          <input id="newPetWeights" required type="text" placeholder="Masalan: 12.50, 24.10"
-            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Umumiy taxminiy narx (so'm)</label>
-          <input id="newPetTotal" required type="number" min="100" step="100" placeholder="Masalan: 25000"
-            class="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white" />
-        </div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 font-semibold text-sm text-white">
-          Saqlash
-        </button>
-      </form>
-    </div>
-  </div>
 
   <!-- Toast -->
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold shadow-lg opacity-0 pointer-events-none transition-all duration-300"></div>
@@ -562,37 +515,6 @@
     document.getElementById("copyLotBtn").addEventListener("click", () => {
       if (!state.lot.length) return showToast("Avval lotga pet qo‘shing!");
       navigator.clipboard?.writeText(buildLotText()).then(() => showToast("Lot matni nusxalandi!"));
-    });
-
-    // Lokal modal (offline rejim uchun)
-    const addPetModal = document.getElementById("addPetModal");
-    document.getElementById("openAddPetBtn").addEventListener("click", () => { addPetModal.classList.remove("hidden"); addPetModal.classList.add("flex"); });
-    const closeModal = () => { addPetModal.classList.add("hidden"); addPetModal.classList.remove("flex"); };
-    document.getElementById("closeAddPetBtn").addEventListener("click", closeModal);
-
-    document.getElementById("addPetForm").addEventListener("submit", e => {
-      e.preventDefault();
-      const name = document.getElementById("newPetName").value.trim();
-      const category = document.getElementById("newPetCategory").value;
-      const weights = document.getElementById("newPetWeights").value
-        .split(",")
-        .map(s => parseFloat(s.trim()))
-        .filter(n => !Number.isNaN(n) && n > 0);
-      const total = parseInt(document.getElementById("newPetTotal").value, 10);
-      if (!name || !weights.length || !total) return;
-
-      const tags = ["mid"];
-      if (category === "Yuqori" || category === "Titanic") tags.push("top");
-      if (category === "Bulk") tags.push("bulk");
-      if (Math.max(...weights) >= 20) tags.push("huge");
-
-      const nextId = Math.max(0, ...petsData.map(p => p.id)) + 1;
-      petsData.unshift({ id: nextId, name, weights, category, total, filterTags: tags });
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(petsData));
-      e.target.reset();
-      closeModal();
-      render();
-      showToast(`${name} qo‘shildi!`);
     });
 
     fetchPetsFromServer();
