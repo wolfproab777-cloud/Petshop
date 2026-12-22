@@ -14,9 +14,9 @@ from telegram.ext import (
 )
 
 # ====== SOZLAMALAR ======
-BOT_TOKEN = "BU_YERGA_BOT_TOKEN_YOZING"
-ADMIN_ID = 123456789  # O'zingizning Telegram ID (raqam)
-ADMIN_USERNAME = "SIZNING_USERNAMINGIZ"  # @ belgisiz
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "").strip()
+ADMIN_ID = int(os.environ.get("ADMIN_ID", "0"))
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "").lstrip("@")
 DATA_FILE = "pets.json"
 ORDERS_FILE = "orders.json"
 # ========================
